@@ -330,36 +330,21 @@ module.exports = function (RED) {
       }
     }
     
-    // Trigger a schedule
+        // Trigger a schedule
+    // SIMPLER SCHEDULE FORK: payload is fixed. true = on, false = off.
+    // Schedules with an end (timespan, duration, weekly with start+end) send true at start and false at end.
+    // Single-event schedules (daily, once, weekly with one time) use schedule.action ('on' or 'off').
+    // The Payload / Payload Off fields from the original node are ignored.
     node.triggerSchedule = function (schedule, event) {
-      let rawPayload = event === 'start' ? schedule.payloadOn : schedule.payloadOff
-      let payloadType = event === 'start' ? schedule.payloadOnType : schedule.payloadOffType
-      
-      // Convert payload based on type
-      let payload = rawPayload
-      if (payloadType === 'num') {
-        payload = Number(rawPayload)
-      } else if (payloadType === 'bool') {
-        if (rawPayload === 'true' || rawPayload === true) {
-          payload = true
-        } else if (rawPayload === 'false' || rawPayload === false) {
-          payload = false
-        }
-      } else if (payloadType === 'json') {
-        try {
-          payload = JSON.parse(rawPayload)
-        } catch (e) {
-          node.error('Invalid JSON payload: ' + rawPayload)
-          payload = rawPayload
-        }
+      const hasEnd = schedule.type === 'timespan' || schedule.type === 'duration' ||
+        (schedule.type === 'weekly' && schedule.startTime && schedule.endTime)
+      let payload
+      if (hasEnd) {
+        payload = event === 'start'
       } else {
-        // String type - remove quotes if present
-        payload = String(rawPayload)
-        if (payload.startsWith('"') && payload.endsWith('"')) {
-          payload = payload.slice(1, -1)
-        }
+        payload = schedule.action !== 'off'
       }
-      
+
       const msg = {
         payload: payload,
         topic: schedule.name,
@@ -370,9 +355,9 @@ module.exports = function (RED) {
           event: event
         }
       }
-      
+
       node.send(msg)
-      
+
       // For duration schedules, schedule the end event
       if (schedule.type === 'duration' && event === 'start') {
         const durationTimerId = setTimeout(() => {
@@ -381,24 +366,24 @@ module.exports = function (RED) {
         }, schedule.durationMinutes * 60 * 1000)
         node.timers[schedule.id + '-duration'] = durationTimerId
       }
-      
+
       // For weekly schedules with timespan, schedule the end event
       if (schedule.type === 'weekly' && schedule.startTime && schedule.endTime && event === 'start') {
         const tzNow = new TZDate(new Date(), node.timezone)
         const todayStart = startOfDay(tzNow)
-        
+
         const [endHours, endMinutes] = schedule.endTime.split(':').map(Number)
         let end = setHours(setMinutes(todayStart, endMinutes), endHours)
-        
+
         const [startHours, startMinutes] = schedule.startTime.split(':').map(Number)
         let start = setHours(setMinutes(todayStart, startMinutes), startHours)
-        
+
         if (isBefore(end, start)) {
           end = addDays(end, 1)
         }
-        
+
         const endDelay = differenceInMilliseconds(end, new Date())
-        
+
         if (endDelay > 0) {
           const weeklyEndTimerId = setTimeout(() => {
             node.triggerSchedule(schedule, 'end')
