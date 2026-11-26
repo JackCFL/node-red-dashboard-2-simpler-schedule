@@ -29,7 +29,7 @@
     "ui-scheduler.umd.js"
   ],
   "scripts": {
-    "build": "npm run add-package-info && vite build && cp resources/ui-scheduler.umd.js ui-scheduler.umd.js",
+    "build": "npm run add-package-info && vite build && node -e \"require('fs').copyFileSync('resources/ui-scheduler.umd.js','ui-scheduler.umd.js')\"",
     "build:dev": "cross-env NODE_ENV=development vite build --mode development",
     "dev": "cross-env NODE_ENV=development vite build --mode development --watch",
     "add-package-info": "node ./scripts/addPackageInfo.js ./package.json ./nodes/ui-scheduler.js",
