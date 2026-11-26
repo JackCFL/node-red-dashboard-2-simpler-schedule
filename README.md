@@ -1,147 +1,104 @@
-# Simple Scheduler for Node-RED Dashboard 2.0
+# ui-schedule: simple on/off scheduler for Node-RED Dashboard 2.0
 
-A simple, reliable scheduler node for Node-RED Dashboard 2.0 with an easy-to-use interface.
+A scheduler node for Node-RED Dashboard 2.0 with a clean schedule editor that end users can manage themselves. It sends a plain `true` (on) or `false` (off) when a schedule fires, so there are no payloads to configure.
+
+This is a fork of [node-red-dashboard-2-simple-scheduler](https://github.com/macdudeuk2/node-red-dashboard-2-simple-scheduler) by macdudeuk, used under the MIT licence. See [What's different from the original](#whats-different-from-the-original).
 
 ## Features
 
-- ✅ **Daily schedules** - Trigger at a specific time each day
-- ✅ **Weekly schedules** - Trigger on selected days with start/end times
-- ✅ **One-time schedules** - Trigger once at a specific date/time
-- ✅ **Timespan schedules** - Activate from start time to end time
-- ✅ **Duration schedules** - Run for a specified duration with manual trigger button
-- ✅ **Typed payloads** - String, number, boolean, or JSON payloads
-- ✅ **Persistence** - Schedules persist across Node-RED restarts (file or context store)
-- ✅ **Timezone support** - DST-aware scheduling with configurable timezone
+- Daily, weekly, one-time, timespan and duration schedules
+- Fixed output: `true` when a schedule turns something on, `false` when it turns it off
+- Simple On/Off choice for single-event schedules
+- Schedules persist across Node-RED restarts (file or context store)
+- Timezone support with automatic daylight saving handling
+- Enable or disable each schedule with a toggle; edit, copy and delete from the menu
 
 ## Installation
 
-### From GitHub
+From the Node-RED palette manager, search for `@jackcfl/node-red-dashboard-2-simpler-schedule` and install it.
+
+Or from the command line, in your Node-RED user directory:
 
 ```bash
 cd ~/.node-red
-npm install macdudeuk2/node-red-dashboard-2-simple-scheduler
+npm install @jackcfl/node-red-dashboard-2-simpler-schedule
 ```
 
-Then restart Node-RED.
-
-### From Local Directory
-
-For development or testing:
-
-```bash
-cd ~/.node-red
-npm install /path/to/node-red-simple-scheduler
-```
-
-Then restart Node-RED.
+Then restart Node-RED. Requires Node-RED 3.0 or later and Dashboard 2.0.
 
 ## Usage
 
-1. Drag the **scheduler** node from the palette onto your flow
-2. Configure the node:
-   - Select a Dashboard 2.0 group
-   - Optionally set a timezone
-   - Choose persistence method (context or file)
-3. Deploy your flow
-4. Open the Dashboard and manage schedules via the UI
+1. Drag the **ui-schedule** node from the palette onto your flow.
+2. Open it and choose a Dashboard 2.0 group. Optionally set a timezone and a persistence method.
+3. Wire its output to whatever you want to switch.
+4. Deploy, open the dashboard, and add schedules with **+ Add Schedule**.
 
-## Schedule Types
+## Schedule types
 
-### Daily
-Triggers at the same time every day. Sends the configured payload at the specified time.
+| Type | When it fires | Output |
+|------|---------------|--------|
+| Daily | Every day at a set time | `true` or `false`, as chosen in the **Action** dropdown |
+| One-time | Once, at a set date and time | `true` or `false`, as chosen in the **Action** dropdown |
+| Weekly | On the selected days, between a start and end time | `true` at the start, `false` at the end |
+| Timespan | Every day, between a start and end time | `true` at the start, `false` at the end |
+| Duration | When triggered with the play button, for a set number of minutes | `true` immediately, `false` when the time is up |
 
-**Example:** Turn on lights at 7:00 AM every day.
+**Example:** charge an EV overnight with a weekly schedule from 21:00 to 07:00, or switch a pump off every day at 18:00 with a daily schedule set to Turn OFF.
 
-### Weekly
-Triggers on selected days of the week with optional start and end times. When start/end times are configured, it sends an "on" payload at the start time and an "off" payload at the end time on the selected days.
+## Disabling an active schedule
 
-**Example:** Office hours - turn on Monday-Friday at 9:00 AM, turn off at 5:00 PM.
-
-### One-time
-Triggers once at a specific date and time, then automatically disables.
-
-**Example:** Reminder for a specific appointment.
-
-### Timespan
-Sends an "on" payload at the start time and an "off" payload at the end time, every day. Useful for daily recurring periods.
-
-**Example:** Garden lights on at sunset (6:00 PM), off at midnight.
-
-### Duration
-Manually triggered schedules that run for a specified number of minutes. These schedules display a green play button (▶️) in the UI for manual triggering. When triggered, they immediately send the "on" payload, then automatically send the "off" payload after the specified duration.
-
-**Example:** Water plants for 30 minutes - click the trigger button to start.
-
-## Payload Types
-
-The scheduler supports multiple payload types for both "on" and "off" events:
-
-- **String** - Text values (e.g., `"hello"`, `"active"`)
-- **Number** - Numeric values (e.g., `100`, `3.14`)
-- **Boolean** - True/false values (e.g., `true`, `false`)
-- **JSON** - Complex objects or arrays (e.g., `{"temp": 22, "mode": "heat"}`)
-
-Each schedule can have different payload types for its "on" and "off" events.
-
-## UI Controls
-
-Each schedule in the dashboard has the following controls:
-
-- **▶️ Trigger** (duration schedules only) - Manually start the schedule
-- **Toggle Switch** - Enable/disable the schedule
-- **✏️ Edit** - Modify the schedule settings
-- **📋 Copy** - Duplicate the schedule with a new name
-- **🗑️ Delete** - Remove the schedule
-
-## Disabling Active Schedules
-
-When you disable a schedule that is currently active (e.g., a duration or timespan schedule that has sent its "on" payload but not yet sent its "off" payload):
-
-- The "off" payload is **sent immediately**
-- All pending timers are cancelled
-- Future runs are prevented
-
-This ensures that devices/systems controlled by the schedule are always returned to their "off" state when disabled, preventing anything from being left in an active state.
-
-**Example:** If you trigger a 60-minute duration schedule and disable it after 10 minutes, the "off" payload is sent immediately (you don't have to wait the remaining 50 minutes).
+If you disable a schedule while it is on (a window that has started but not ended, or a running duration), the node sends `false` immediately and cancels the pending timers. This way a switch is never left on by a schedule that has been turned off.
 
 ## Output
 
-The node sends messages when schedules activate:
+Each time a schedule fires, the node sends:
 
-- `msg.payload`: The configured payload (typed according to payload type)
-- `msg.topic`: The schedule name
-- `msg.schedule`: Schedule details object
-  - `id`: Schedule ID
-  - `name`: Schedule name
-  - `type`: Schedule type (daily, weekly, once, timespan, duration)
-  - `event`: Event type (`start` or `end`)
+- `msg.payload`: `true` (on) or `false` (off)
+- `msg.topic`: the schedule name
+- `msg.schedule`: details of the schedule
+  - `id`: the schedule ID
+  - `name`: the schedule name
+  - `type`: `daily`, `weekly`, `once`, `timespan` or `duration`
+  - `event`: `start` or `end`
 
 ## Persistence
 
-Schedules can be persisted using two methods:
+- **File system** (default): schedules are saved as `scheduler-[node-id].json` in your Node-RED user directory.
+- **Context store**: schedules are saved to a Node-RED context store of your choice. This needs a persistent store configured in `settings.js`.
 
-1. **File System** (default) - Schedules saved to `~/.node-red/scheduler-[node-id].json`
-2. **Context Store** - Schedules saved to Node-RED context (specify store name)
+Schedules load automatically when Node-RED starts.
 
-Schedules are automatically loaded when Node-RED starts.
+## Timezone
 
-## Timezone Handling
+Set a timezone in the node's settings using an IANA name such as `Pacific/Auckland`. Leave it empty to use the system timezone.
 
-The scheduler uses timezone-aware date handling with automatic DST (Daylight Saving Time) transitions. Configure the timezone in the node settings (defaults to system timezone).
+## Controlling schedules from a flow
+
+Besides the dashboard, you can send messages to the node's input. Set `msg.topic` to one of these commands:
+
+| Topic | `msg.payload` |
+|-------|---------------|
+| `add` or `update` | A schedule object |
+| `remove` or `delete` | The schedule ID |
+| `enable` or `disable` | The schedule ID |
+| `trigger` | The schedule ID |
+| `list` | (not used) |
+
+For single-event schedules (daily and one-time), set `action` to `"on"` or `"off"` in the schedule object. Any payload fields from the original node are ignored.
+
+## What's different from the original
+
+- The output is always `true` or `false`. The original lets you type a payload and choose its type; this fork removes that.
+- Daily and one-time schedules have an On/Off action dropdown.
+- The editor colours follow the Dashboard 2.0 theme rather than fixed colours.
+- The node type is `ui-simpler-schedule` and the package has a different name, so it installs alongside the original without a clash. Schedules saved by the original are not carried over.
+- The build script works on Windows.
+
+## Credits and licence
+
+Based on [node-red-dashboard-2-simple-scheduler](https://github.com/macdudeuk2/node-red-dashboard-2-simple-scheduler) by macdudeuk. Released under the MIT licence; see the `LICENSE` file.
 
 ## Changelog
 
-### 1.1.3
-- **Fix:** Timespan and weekly timespan schedules now recover correctly after a Node-RED restart or re-deploy that occurs mid-window. The start event fires immediately and the end event is scheduled for the correct time.
-- **Fix:** Timespan end events now properly reschedule the next day's cycle, preventing schedules from going dormant after the first run.
-- **Fix:** Dashboard UI now reliably loads schedules after a Node-RED restart without requiring a manual page refresh.
-
-### 1.1.2
-- Initial public release
-
-## License
-
-MIT
-
-
+### 1.0.0
+- First release of the fork: fixed true/false output, On/Off action for single-event schedules, theme-aware colours, renamed node and package.
