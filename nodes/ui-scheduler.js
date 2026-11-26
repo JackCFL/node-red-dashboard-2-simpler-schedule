@@ -1,4 +1,4 @@
-const version = '1.0.0'
+const version = '1.0.1'
 const packageName = '@jackcfl/node-red-dashboard-2-simpler-schedule'
 
 /* eslint-disable no-unused-vars */
@@ -396,6 +396,9 @@ module.exports = function (RED) {
     
     // Start all schedules
     node.startAllSchedules = function () {
+      // SIMPLER SCHEDULE FORK: always clear existing timers first, so adding or
+      // editing a schedule can never leave duplicate timers running.
+      node.stopAllSchedules()
       node.schedules.forEach(schedule => {
         if (schedule.enabled) {
           node.scheduleEvent(schedule)
