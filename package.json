@@ -1,8 +1,8 @@
 {
-  "name": "@macdudeuk/node-red-dashboard-2-simple-scheduler",
-  "version": "1.1.3",
-  "description": "A simple, reliable scheduler node for Node-RED Dashboard 2.0",
-  "author": "macdudeuk2",
+  "name": "@jackcfl/node-red-dashboard-2-simpler-schedule",
+  "version": "1.0.0",
+  "description": "A simple, on/off scheduler node for Node-RED Dashboard 2.0",
+  "author": "Jack Verhoef",
   "keywords": [
     "node-red",
     "node-red-dashboard-2",
@@ -10,14 +10,6 @@
     "time-scheduler"
   ],
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/macdudeuk2/node-red-dashboard-2-simple-scheduler.git"
-  },
-  "bugs": {
-    "url": "https://github.com/macdudeuk2/node-red-dashboard-2-simple-scheduler/issues"
-  },
-  "homepage": "https://github.com/macdudeuk2/node-red-dashboard-2-simple-scheduler#readme",
   "exports": {
     "import": "./resources/ui-scheduler.umd.js",
     "require": "./resources/ui-scheduler.umd.js"
@@ -53,13 +45,13 @@
   "node-red": {
     "version": ">=3.0.0",
     "nodes": {
-      "ui-scheduler": "nodes/ui-scheduler.js"
+      "ui-simpler-schedule": "nodes/ui-scheduler.js"
     }
   },
   "node-red-dashboard-2": {
     "version": "1.0.0",
     "widgets": {
-      "ui-scheduler": {
+      "ui-simpler-schedule": {
         "output": "ui-scheduler.umd.js",
         "component": "SimpleScheduler"
       }

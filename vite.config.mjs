@@ -10,7 +10,7 @@ export default defineConfig({
   build: {
     lib: {
       entry: './ui/index.js',
-      name: 'ui-scheduler',
+      name: 'ui-simpler-schedule',
       fileName: (format) => `ui-scheduler.${format}.js`,
       formats: ['umd']
     },
@@ -21,7 +21,7 @@ export default defineConfig({
           vue: 'Vue'
         },
         exports: 'named',
-        name: 'ui-scheduler'
+        name: 'ui-simpler-schedule'
       }
     },
     outDir: './resources',

@@ -1,4 +1,4 @@
-<script type="text/html" data-template-name="ui-scheduler">
+<script type="text/html" data-template-name="ui-simpler-schedule">
     <div class="form-row">
         <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
         <input type="text" id="node-input-name" placeholder="Name">
@@ -31,7 +31,7 @@
     </div>
 </script>
 
-<script type="text/html" data-help-name="ui-scheduler">
+<script type="text/html" data-help-name="ui-simpler-schedule">
     <p>A simple, reliable scheduler node for Node-RED Dashboard 2.0.</p>
     
     <h3>Features</h3>
@@ -41,14 +41,14 @@
         <li><strong>One-time schedules:</strong> Trigger once at a specific date/time</li>
         <li><strong>Timespan schedules:</strong> Activate from start time to end time</li>
         <li><strong>Duration schedules:</strong> Run for a specified number of minutes</li>
-        <li><strong>Custom payloads:</strong> Set different payloads for start and end events</li>
+        <li><strong>Fixed output:</strong> sends true when a schedule turns on and false when it turns off</li>
         <li><strong>Persistence:</strong> Schedules persist across Node-RED restarts</li>
     </ul>
     
     <h3>Output</h3>
     <dl class="message-properties">
         <dt>payload <span class="property-type">any</span></dt>
-        <dd>The configured payload (payloadOn or payloadOff)</dd>
+        <dd>true (on) or false (off)</dd>
         <dt>topic <span class="property-type">string</span></dt>
         <dd>The schedule name</dd>
         <dt>schedule <span class="property-type">object</span></dt>
@@ -97,9 +97,10 @@
 </script>
 
 <script type="text/javascript">
-    RED.nodes.registerType('ui-scheduler', {
+    RED.nodes.registerType('ui-simpler-schedule', {
         category: 'dashboard',
         color: '#00aaff',
+        paletteLabel: 'ui-schedule',
         defaults: {
             name: { value: '' },
             group: { type: 'ui-group', required: true },
@@ -112,7 +113,7 @@
         outputLabels: ['schedule triggers'],
         icon: 'timer.svg',
         label: function() {
-            return this.name || 'scheduler';
+            return this.name || 'ui-schedule';
         },
         oneditprepare: function() {
             // Show/hide context store field based on persistence type

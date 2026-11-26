@@ -1,5 +1,5 @@
-const version = '1.1.3'
-const packageName = '@macdudeuk/node-red-dashboard-2-simple-scheduler'
+const version = '1.0.0'
+const packageName = '@jackcfl/node-red-dashboard-2-simpler-schedule'
 
 /* eslint-disable no-unused-vars */
 const fs = require('fs')
@@ -330,7 +330,7 @@ module.exports = function (RED) {
       }
     }
     
-        // Trigger a schedule
+    // Trigger a schedule
     // SIMPLER SCHEDULE FORK: payload is fixed. true = on, false = off.
     // Schedules with an end (timespan, duration, weekly with start+end) send true at start and false at end.
     // Single-event schedules (daily, once, weekly with one time) use schedule.action ('on' or 'off').
@@ -769,6 +769,6 @@ module.exports = function (RED) {
     })
   }
   
-  RED.nodes.registerType('ui-scheduler', SimpleSchedulerNode)
+ RED.nodes.registerType('ui-simpler-schedule', SimpleSchedulerNode)
 }
 
