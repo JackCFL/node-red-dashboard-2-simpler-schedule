@@ -169,42 +169,16 @@
             <p class="help-text">Duration schedules are triggered manually or by other schedules.</p>
           </div>
 
-          <!-- Payloads -->
-          <div class="form-group">
-            <label>{{ formData.type === 'timespan' || formData.type === 'duration' || formData.type === 'weekly' ? 'Payload On (when schedule starts) *' : 'Payload *' }}</label>
-            <div class="payload-input-group">
-              <select v-model="formData.payloadOnType" class="payload-type-select">
-                <option v-for="type in payloadTypes" :key="type.value" :value="type.value">
-                  {{ type.label }}
-                </option>
-              </select>
-              <input 
-                v-model="formData.payloadOn" 
-                type="text"
-                :placeholder="getPayloadPlaceholder(formData.payloadOnType)"
-                class="payload-value-input"
-              />
-            </div>
-            <p class="help-text">{{ getPayloadHelpText(formData.payloadOnType) }}</p>
+          <!-- SIMPLER SCHEDULE FORK: fixed on/off output replaces the payload fields -->
+          <div v-if="formData.type === 'daily' || formData.type === 'once'" class="form-group">
+            <label>Action *</label>
+            <select v-model="formData.action">
+              <option value="on">Turn ON</option>
+              <option value="off">Turn OFF</option>
+            </select>
           </div>
-
-          <!-- Show Payload Off for timespan, duration, and weekly schedules -->
-          <div v-if="formData.type === 'timespan' || formData.type === 'duration' || formData.type === 'weekly'" class="form-group">
-            <label>Payload Off (when schedule ends)</label>
-            <div class="payload-input-group">
-              <select v-model="formData.payloadOffType" class="payload-type-select">
-                <option v-for="type in payloadTypes" :key="type.value" :value="type.value">
-                  {{ type.label }}
-                </option>
-              </select>
-              <input 
-                v-model="formData.payloadOff" 
-                type="text"
-                :placeholder="getPayloadPlaceholder(formData.payloadOffType)"
-                class="payload-value-input"
-              />
-            </div>
-            <p class="help-text">{{ getPayloadHelpText(formData.payloadOffType) }}</p>
+          <div v-else class="form-group">
+            <p class="help-text">Sends ON when the schedule starts and OFF when it ends.</p>
           </div>
 
           <div class="form-group">
@@ -310,10 +284,7 @@ export default {
         startTime: '09:00',
         endTime: '17:00',
         durationMinutes: 60,
-        payloadOn: 'true',
-        payloadOnType: 'bool',  // string, num, bool, json
-        payloadOff: 'false',
-        payloadOffType: 'bool',
+        action: 'on', // 'on' or 'off', used by daily and one-time schedules
         enabled: true
       },
       payloadTypes: [
@@ -437,9 +408,9 @@ export default {
     getScheduleDetails(schedule) {
       switch (schedule.type) {
         case 'once':
-          return new Date(schedule.date).toLocaleString()
+          return new Date(schedule.date).toLocaleString() + ' - ' + this.actionLabel(schedule)
         case 'daily':
-          return `Every day at ${schedule.time}`
+          return `Every day at ${schedule.time} - ${this.actionLabel(schedule)}`
         case 'weekly':
           const dayNames = schedule.days.map(d => 
             this.daysOfWeek.find(day => day.value === d)?.label || d
@@ -458,6 +429,9 @@ export default {
         default:
           return ''
       }
+    },
+    actionLabel(schedule) {
+      return schedule.action === 'off' ? 'Turn OFF' : 'Turn ON'
     },
     onTypeChange() {
       // Reset form data when type changes
@@ -482,11 +456,9 @@ export default {
     editSchedule(schedule) {
       this.closeMenu()
       this.editingSchedule = schedule
-      this.formData = { 
+      this.formData = {
         ...schedule,
-        // Ensure payload types exist (default to 'bool' if not present for old schedules)
-        payloadOnType: schedule.payloadOnType || 'bool',
-        payloadOffType: schedule.payloadOffType || 'bool'
+        action: schedule.action || 'on'
       }
       // Convert date to datetime-local format
       if (schedule.date) {
@@ -506,9 +478,7 @@ export default {
         ...schedule,
         id: null,
         name: schedule.name + ' (Copy)',
-        // Ensure payload types exist
-        payloadOnType: schedule.payloadOnType || 'bool',
-        payloadOffType: schedule.payloadOffType || 'bool'
+        action: schedule.action || 'on'
       }
       this.formData = copy
       this.editingSchedule = null
@@ -548,19 +518,6 @@ export default {
 
       if (this.formData.type === 'weekly' && this.formData.days.length === 0) {
         alert('Please select at least one day for the weekly schedule')
-        return
-      }
-      
-      // Validate payload On
-      if (!this.validatePayload(this.formData.payloadOn, this.formData.payloadOnType)) {
-        alert(`Invalid Payload On for type "${this.formData.payloadOnType}"`)
-        return
-      }
-      
-      // Validate payload Off (if applicable)
-      if ((this.formData.type === 'timespan' || this.formData.type === 'duration' || this.formData.type === 'weekly') && 
-          !this.validatePayload(this.formData.payloadOff, this.formData.payloadOffType)) {
-        alert(`Invalid Payload Off for type "${this.formData.payloadOffType}"`)
         return
       }
 
@@ -637,10 +594,7 @@ export default {
         startTime: '09:00',
         endTime: '17:00',
         durationMinutes: 60,
-        payloadOn: 'true',
-        payloadOnType: 'bool',
-        payloadOff: 'false',
-        payloadOffType: 'bool',
+        action: 'on', // 'on' or 'off', used by daily and one-time schedules
         enabled: true
       }
     },
@@ -653,9 +607,24 @@ export default {
 </script>
 
 <style scoped>
+/* SIMPLER SCHEDULE FORK: colours come from the Dashboard 2.0 (Vuetify) theme variables.
+   Each variable is an "r, g, b" triple. The second part is the fallback (the original
+   light colours), used if the theme variable is missing. To retheme, change only this block. */
+.simple-scheduler,
+.dialog-overlay,
+.menu-dropdown {
+  --ss-primary: var(--v-theme-primary, 25, 118, 210);
+  --ss-on-primary: var(--v-theme-on-primary, 255, 255, 255);
+  --ss-success: var(--v-theme-success, 76, 175, 80);
+  --ss-error: var(--v-theme-error, 220, 53, 69);
+  --ss-surface: var(--v-theme-surface, 255, 255, 255);
+  --ss-text: var(--v-theme-on-surface, 33, 33, 33);
+}
+
 .simple-scheduler {
   font-family: system-ui, -apple-system, sans-serif;
   padding: 16px;
+  color: rgb(var(--ss-text));
 }
 
 .scheduler-header {
@@ -674,7 +643,7 @@ export default {
 .empty-state {
   text-align: center;
   padding: 40px 20px;
-  color: #666;
+  color: rgba(var(--ss-text), 0.6);
 }
 
 .schedule-list {
@@ -688,9 +657,9 @@ export default {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #f5f5f5;
+  background: rgba(var(--ss-text), 0.05);
   border-radius: 8px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid rgba(var(--ss-text), 0.15);
   position: relative;
   overflow: visible;
 }
@@ -707,14 +676,14 @@ export default {
 
 .schedule-details {
   font-size: 14px;
-  color: #666;
+  color: rgba(var(--ss-text), 0.6);
 }
 
 .schedule-type {
   display: inline-block;
   padding: 2px 8px;
-  background: #e3f2fd;
-  color: #1976d2;
+  background: rgba(var(--ss-primary), 0.15);
+  color: rgb(var(--ss-primary));
   border-radius: 4px;
   margin-right: 8px;
   font-size: 12px;
@@ -727,8 +696,8 @@ export default {
 }
 
 .btn-primary {
-  background: #1976d2;
-  color: white;
+  background: rgb(var(--ss-primary));
+  color: rgb(var(--ss-on-primary));
   border: none;
   padding: 8px 16px;
   border-radius: 4px;
@@ -738,12 +707,12 @@ export default {
 }
 
 .btn-primary:hover {
-  background: #1565c0;
+  filter: brightness(0.9);
 }
 
 .btn-secondary {
-  background: #e0e0e0;
-  color: #333;
+  background: rgba(var(--ss-text), 0.12);
+  color: rgb(var(--ss-text));
   border: none;
   padding: 8px 16px;
   border-radius: 4px;
@@ -753,7 +722,7 @@ export default {
 }
 
 .btn-secondary:hover {
-  background: #d0d0d0;
+  background: rgba(var(--ss-text), 0.2);
 }
 
 .toggle-switch {
@@ -776,7 +745,7 @@ export default {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #ccc;
+  background-color: rgba(var(--ss-text), 0.3);
   transition: 0.3s;
   border-radius: 24px;
 }
@@ -794,7 +763,7 @@ export default {
 }
 
 input:checked + .slider {
-  background-color: #4caf50;
+  background-color: rgb(var(--ss-success));
 }
 
 input:checked + .slider:before {
@@ -804,6 +773,7 @@ input:checked + .slider:before {
 .btn-icon {
   background: none;
   border: none;
+  color: inherit;
   cursor: pointer;
   font-size: 18px;
   padding: 4px 8px;
@@ -814,21 +784,21 @@ input:checked + .slider:before {
 }
 
 .btn-delete {
-  color: #dc3545;
+  color: rgb(var(--ss-error));
 }
 
 .btn-trigger {
-  color: #28a745;
+  color: rgb(var(--ss-success));
   font-size: 1.1em;
 }
 
 .btn-trigger:hover:not(:disabled) {
-  color: #218838;
+  filter: brightness(0.85);
   transform: scale(1.2);
 }
 
 .btn-trigger:disabled {
-  color: #ccc;
+  color: rgba(var(--ss-text), 0.3);
   cursor: not-allowed;
   opacity: 0.5;
 }
@@ -845,8 +815,9 @@ input:checked + .slider:before {
 
 .menu-dropdown {
   position: fixed;
-  background: white;
-  border: 1px solid #ddd;
+  background: rgb(var(--ss-surface));
+  color: rgb(var(--ss-text));
+  border: 1px solid rgba(var(--ss-text), 0.2);
   border-radius: 4px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.15);
   min-width: 120px;
@@ -860,7 +831,8 @@ input:checked + .slider:before {
   gap: 8px;
   width: 100%;
   padding: 10px 12px;
-  background: white;
+  background: rgb(var(--ss-surface));
+  color: rgb(var(--ss-text));
   border: none;
   text-align: left;
   cursor: pointer;
@@ -869,15 +841,15 @@ input:checked + .slider:before {
 }
 
 .menu-item:hover {
-  background-color: #f5f5f5;
+  background-color: rgba(var(--ss-text), 0.08);
 }
 
 .menu-item-delete {
-  color: #dc3545;
+  color: rgb(var(--ss-error));
 }
 
 .menu-item-delete:hover {
-  background-color: #fff5f5;
+  background-color: rgba(var(--ss-error), 0.1);
 }
 
 .menu-icon {
@@ -900,7 +872,8 @@ input:checked + .slider:before {
 }
 
 .dialog-content {
-  background: white;
+  background: rgb(var(--ss-surface));
+  color: rgb(var(--ss-text));
   border-radius: 8px;
   width: 90%;
   max-width: 500px;
@@ -913,7 +886,7 @@ input:checked + .slider:before {
   justify-content: space-between;
   align-items: center;
   padding: 16px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid rgba(var(--ss-text), 0.15);
 }
 
 .dialog-header h3 {
@@ -924,6 +897,7 @@ input:checked + .slider:before {
 .btn-close {
   background: none;
   border: none;
+  color: rgb(var(--ss-text));
   font-size: 28px;
   cursor: pointer;
   padding: 0;
@@ -938,7 +912,7 @@ input:checked + .slider:before {
 
 .dialog-footer {
   padding: 16px;
-  border-top: 1px solid #ddd;
+  border-top: 1px solid rgba(var(--ss-text), 0.15);
   display: flex;
   justify-content: flex-end;
   gap: 8px;
@@ -962,7 +936,9 @@ input:checked + .slider:before {
 .form-group select {
   width: 100%;
   padding: 8px;
-  border: 1px solid #ddd;
+  background: rgb(var(--ss-surface));
+  color: rgb(var(--ss-text));
+  border: 1px solid rgba(var(--ss-text), 0.3);
   border-radius: 4px;
   font-size: 14px;
   box-sizing: border-box;
@@ -979,8 +955,8 @@ input:checked + .slider:before {
   align-items: center;
   gap: 4px;
   padding: 6px 12px;
-  background: #f5f5f5;
-  border: 1px solid #ddd;
+  background: rgba(var(--ss-text), 0.05);
+  border: 1px solid rgba(var(--ss-text), 0.2);
   border-radius: 4px;
   cursor: pointer;
   font-size: 14px;
@@ -992,35 +968,7 @@ input:checked + .slider:before {
 
 .help-text {
   font-size: 12px;
-  color: #666;
+  color: rgba(var(--ss-text), 0.6);
   margin: 4px 0 0 0;
 }
-
-.payload-input-group {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.payload-type-select {
-  min-width: 100px;
-  max-width: 100px;
-  padding: 8px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 14px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-
-.payload-value-input {
-  flex: 1;
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 14px;
-  box-sizing: border-box;
-}
 </style>
-
