@@ -195,6 +195,39 @@ function isInWeeklyTimespan(schedule, timezone, now) {
 }
 
 /**
+ * SIMPLER SCHEDULE FORK: if a weekly window is open right now, return the time it ends,
+ * otherwise null. Checks today's window and yesterday's, so a window that started before
+ * midnight (e.g. 21:00 to 07:00) is still found after midnight.
+ */
+function getActiveWeeklyWindowEnd(schedule, timezone, now) {
+  if (schedule.type !== 'weekly' || !schedule.startTime || !schedule.endTime) return null
+
+  const tzNow = new TZDate(now, timezone)
+  const dayMap = {
+    sunday: 0, monday: 1, tuesday: 2, wednesday: 3,
+    thursday: 4, friday: 5, saturday: 6
+  }
+  const targetDays = schedule.days.map(d => dayMap[d])
+  const [startHours, startMinutes] = schedule.startTime.split(':').map(Number)
+  const [endHours, endMinutes] = schedule.endTime.split(':').map(Number)
+
+  for (const offset of [0, -1]) {
+    const dayStart = addDays(startOfDay(tzNow), offset)
+    if (!targetDays.includes(dayStart.getDay())) continue
+
+    const start = setHours(setMinutes(dayStart, startMinutes), startHours)
+    let end = setHours(setMinutes(dayStart, endMinutes), endHours)
+    if (isBefore(end, start)) {
+      end = addDays(end, 1)
+    }
+
+    if (isAfter(tzNow, start) && isBefore(tzNow, end)) {
+      return end
+    }
+  }
+  return null
+}
+/**
  * Main Node Definition
  */
 module.exports = function (RED) {
@@ -293,12 +326,15 @@ module.exports = function (RED) {
     node.scheduleEvent = function (schedule) {
       if (!schedule.enabled) return
 
-      // Mid-window recovery for weekly timespan schedules:
-      // fire start immediately if we're inside the window and no end timer is pending
+      // Mid-window recovery for weekly schedules with a start and end time:
+      // if a window is open right now (including one that started before midnight)
+      // and no end timer is pending, fire start and schedule the end at the right time.
       if (schedule.type === 'weekly' && schedule.startTime && schedule.endTime &&
-          !node.timers[schedule.id + '-weekly-end'] &&
-          isInWeeklyTimespan(schedule, node.timezone, new Date())) {
-        node.triggerSchedule(schedule, 'start')
+          !node.timers[schedule.id + '-weekly-end']) {
+        const windowEnd = getActiveWeeklyWindowEnd(schedule, node.timezone, new Date())
+        if (windowEnd) {
+          node.triggerSchedule(schedule, 'start', windowEnd)
+        }
       }
       
       const nextTime = calculateNextOccurrence(schedule, node.timezone, new Date())
@@ -335,7 +371,7 @@ module.exports = function (RED) {
     // Schedules with an end (timespan, duration, weekly with start+end) send true at start and false at end.
     // Single-event schedules (daily, once, weekly with one time) use schedule.action ('on' or 'off').
     // The Payload / Payload Off fields from the original node are ignored.
-    node.triggerSchedule = function (schedule, event) {
+    node.triggerSchedule = function (schedule, event, windowEnd) {
       const hasEnd = schedule.type === 'timespan' || schedule.type === 'duration' ||
         (schedule.type === 'weekly' && schedule.startTime && schedule.endTime)
       let payload
@@ -377,17 +413,22 @@ module.exports = function (RED) {
       }
       // For weekly schedules with timespan, schedule the end event
       if (schedule.type === 'weekly' && schedule.startTime && schedule.endTime && event === 'start') {
-        const tzNow = new TZDate(new Date(), node.timezone)
-        const todayStart = startOfDay(tzNow)
+        // SIMPLER SCHEDULE FORK: windowEnd is passed in when recovering into a window that
+        // started before midnight, so the end timer lands on the right day.
+        let end = windowEnd
+        if (!end) {
+          const tzNow = new TZDate(new Date(), node.timezone)
+          const todayStart = startOfDay(tzNow)
 
-        const [endHours, endMinutes] = schedule.endTime.split(':').map(Number)
-        let end = setHours(setMinutes(todayStart, endMinutes), endHours)
+          const [endHours, endMinutes] = schedule.endTime.split(':').map(Number)
+          end = setHours(setMinutes(todayStart, endMinutes), endHours)
 
-        const [startHours, startMinutes] = schedule.startTime.split(':').map(Number)
-        let start = setHours(setMinutes(todayStart, startMinutes), startHours)
+          const [startHours, startMinutes] = schedule.startTime.split(':').map(Number)
+          const start = setHours(setMinutes(todayStart, startMinutes), startHours)
 
-        if (isBefore(end, start)) {
-          end = addDays(end, 1)
+          if (isBefore(end, start)) {
+            end = addDays(end, 1)
+          }
         }
 
         const endDelay = differenceInMilliseconds(end, new Date())
