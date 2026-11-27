@@ -1,4 +1,4 @@
-const version = '1.0.1'
+const version = '1.0.2'
 const packageName = '@jackcfl/node-red-dashboard-2-simpler-schedule'
 
 /* eslint-disable no-unused-vars */
@@ -358,15 +358,23 @@ module.exports = function (RED) {
 
       node.send(msg)
 
+      // SIMPLER SCHEDULE FORK: an end event cancels the pending duration timer, so a
+      // disabled duration schedule can't send a second OFF later.
+      if (schedule.type === 'duration' && event === 'end') {
+        clearTimeout(node.timers[schedule.id + '-duration'])
+        delete node.timers[schedule.id + '-duration']
+      }
+
       // For duration schedules, schedule the end event
       if (schedule.type === 'duration' && event === 'start') {
+        // Pressing play on a running duration restarts its countdown instead of stacking a second timer
+        clearTimeout(node.timers[schedule.id + '-duration'])
         const durationTimerId = setTimeout(() => {
           node.triggerSchedule(schedule, 'end')
           delete node.timers[schedule.id + '-duration']
         }, schedule.durationMinutes * 60 * 1000)
         node.timers[schedule.id + '-duration'] = durationTimerId
       }
-
       // For weekly schedules with timespan, schedule the end event
       if (schedule.type === 'weekly' && schedule.startTime && schedule.endTime && event === 'start') {
         const tzNow = new TZDate(new Date(), node.timezone)
@@ -408,8 +416,13 @@ module.exports = function (RED) {
     
     // Stop all schedules
     node.stopAllSchedules = function () {
-      Object.values(node.timers).forEach(timer => clearTimeout(timer))
-      node.timers = {}
+      Object.keys(node.timers).forEach(key => {
+        // SIMPLER SCHEDULE FORK: a running duration keeps its pending OFF when other
+        // schedules are added or edited. Only the close handler clears these.
+        if (key.endsWith('-duration')) return
+        clearTimeout(node.timers[key])
+        delete node.timers[key]
+      })
     }
     
     // Initialize - load schedules then start them
@@ -768,10 +781,10 @@ module.exports = function (RED) {
     
     // Handle close
     node.on('close', function () {
-      node.stopAllSchedules()
+      Object.values(node.timers).forEach(timer => clearTimeout(timer))
+      node.timers = {}
     })
   }
-  
- RED.nodes.registerType('ui-simpler-schedule', SimpleSchedulerNode)
-}
 
+  RED.nodes.registerType('ui-simpler-schedule', SimpleSchedulerNode)
+}
