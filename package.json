@@ -1,6 +1,6 @@
 {
   "name": "@jackcfl/node-red-dashboard-2-simpler-schedule",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A simple, on/off scheduler node for Node-RED Dashboard 2.0",
   "author": "Jack Verhoef",
   "keywords": [
