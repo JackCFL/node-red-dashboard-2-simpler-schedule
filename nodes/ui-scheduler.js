@@ -1,4 +1,4 @@
-const version = '1.0.3'
+const version = '1.0.4'
 const packageName = '@jackcfl/node-red-dashboard-2-simpler-schedule'
 
 /* eslint-disable no-unused-vars */
