@@ -118,6 +118,7 @@
                   {{ day.label }}
                 </label>
               </div>
+              <p class="help-text">The day ticked is the day the window starts. A window that runs past midnight belongs to the day it starts: ticking Tuesday with 9:00 pm to 7:00 am covers Tuesday night until Wednesday morning.</p>
             </div>
             <div class="form-group">
               <label>Start Time *</label>
@@ -134,6 +135,7 @@
                 type="time"
                 required
               />
+              <p class="help-text">If the end time is earlier than the start time, the schedule runs overnight and ends the next day.</p>
             </div>
           </div>
 
@@ -154,6 +156,7 @@
                 type="time"
                 required
               />
+              <p class="help-text">If the end time is earlier than the start time, the schedule runs overnight and ends the next day.</p>
             </div>
           </div>
 
@@ -518,6 +521,12 @@ export default {
 
       if (this.formData.type === 'weekly' && this.formData.days.length === 0) {
         alert('Please select at least one day for the weekly schedule')
+        return
+      }
+
+      if ((this.formData.type === 'weekly' || this.formData.type === 'timespan') &&
+          this.formData.startTime === this.formData.endTime) {
+        alert('The start and end time cannot be the same')
         return
       }
 
