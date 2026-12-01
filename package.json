@@ -10,6 +10,14 @@
     "time-scheduler"
   ],
   "license": "MIT",
+  "repository": {
+  "type": "git",
+  "url": "git+https://github.com/JackCFL/node-red-dashboard-2-simpler-schedule.git"
+  },
+  "bugs": {
+    "url": "https://github.com/JackCFL/node-red-dashboard-2-simpler-schedule/issues"
+  },
+  "homepage": "https://github.com/JackCFL/node-red-dashboard-2-simpler-schedule#readme",
   "exports": {
     "import": "./resources/ui-scheduler.umd.js",
     "require": "./resources/ui-scheduler.umd.js"
