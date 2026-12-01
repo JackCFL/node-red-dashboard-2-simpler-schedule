@@ -1,4 +1,4 @@
-<script type="text/html" data-template-name="ui-simpler-schedule">
+<script type="text/html" data-template-name="ui-simpler-schedule"> off
     <div class="form-row">
         <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
         <input type="text" id="node-input-name" placeholder="Name">
@@ -32,67 +32,54 @@
 </script>
 
 <script type="text/html" data-help-name="ui-simpler-schedule">
-    <p>A simple, reliable scheduler node for Node-RED Dashboard 2.0.</p>
-    
-    <h3>Features</h3>
+    <p>A simple on/off scheduler for Node-RED Dashboard 2.0. It combines all of its schedules into one output and sends <code>true</code> (on) or <code>false</code> (off) whenever that output changes.</p>
+
+    <h3>How the output works</h3>
     <ul>
-        <li><strong>Daily schedules:</strong> Trigger at a specific time each day</li>
-        <li><strong>Weekly schedules:</strong> Trigger on selected days at a specific time</li>
-        <li><strong>One-time schedules:</strong> Trigger once at a specific date/time</li>
-        <li><strong>Timespan schedules:</strong> Activate from start time to end time</li>
-        <li><strong>Duration schedules:</strong> Run for a specified number of minutes</li>
-        <li><strong>Fixed output:</strong> sends true when a schedule turns on and false when it turns off</li>
-        <li><strong>Persistence:</strong> Schedules persist across Node-RED restarts</li>
+        <li>The output is <b>true</b> while any schedule is holding it on, and <b>false</b> only when all schedules are off.</li>
+        <li>A message is sent only when that combined state changes, and once after a restart or deploy.</li>
+        <li><b>Weekly</b> and <b>timespan</b> schedules hold the output on while their window is open. If the end time is earlier than the start time, the window runs overnight.</li>
+        <li>A <b>duration</b> schedule holds it on from the play button until its minutes run out.</li>
+        <li><b>Daily</b> and <b>one-time</b> schedules set a switch ON or OFF. It stays that way until another daily or one-time schedule changes it. A daily OFF cannot turn the output off while a window is open.</li>
     </ul>
-    
+
     <h3>Output</h3>
     <dl class="message-properties">
-        <dt>payload <span class="property-type">any</span></dt>
+        <dt>payload <span class="property-type">boolean</span></dt>
         <dd>true (on) or false (off)</dd>
         <dt>topic <span class="property-type">string</span></dt>
-        <dd>The schedule name</dd>
+        <dd>The name of the schedule that caused the change</dd>
+        <dt>active <span class="property-type">array</span></dt>
+        <dd>Names of the schedules currently holding the output on</dd>
         <dt>schedule <span class="property-type">object</span></dt>
-        <dd>Schedule details (id, name, type, event)</dd>
+        <dd>That schedule's id, name, type and event (start, end or startup)</dd>
     </dl>
-    
+
     <h3>Configuration</h3>
     <dl class="message-properties">
         <dt>Group <span class="property-type">ui-group</span></dt>
-        <dd>The Dashboard 2.0 group where this scheduler will be displayed</dd>
-        
+        <dd>The Dashboard 2.0 group where the scheduler is displayed</dd>
         <dt>Timezone <span class="property-type">string</span></dt>
-        <dd>IANA timezone name (e.g., "America/New_York"). Leave empty for system timezone.</dd>
-        
+        <dd>IANA timezone name (e.g. "Pacific/Auckland"). Leave empty for the system timezone.</dd>
         <dt>Persistence <span class="property-type">select</span></dt>
-        <dd>Where to store schedules: Context Store or File System</dd>
-        
+        <dd>Where schedules are stored: file system (with a backup copy) or a context store</dd>
         <dt>Context Store <span class="property-type">string</span></dt>
         <dd>Name of the context store (only used if Persistence is "Context Store")</dd>
     </dl>
-    
-    <h3>Managing Schedules</h3>
-    <p>Schedules can be managed via:</p>
-    <ul>
-        <li><strong>Dashboard UI:</strong> Add, edit, delete, and toggle schedules</li>
-        <li><strong>Input messages:</strong> Send commands programmatically</li>
-    </ul>
-    
-    <h4>Input Message Commands</h4>
+
+    <h3>Input message commands</h3>
+    <p>Set <code>msg.topic</code> to one of these:</p>
     <dl class="message-properties">
-        <dt>topic: "add" or "update"</dt>
-        <dd>Add or update a schedule. msg.payload should contain the schedule object.</dd>
-        
-        <dt>topic: "remove" or "delete"</dt>
-        <dd>Remove a schedule. msg.payload should contain the schedule ID.</dd>
-        
-        <dt>topic: "enable" or "disable"</dt>
-        <dd>Enable or disable a schedule. msg.payload should contain the schedule ID.</dd>
-        
-        <dt>topic: "trigger"</dt>
-        <dd>Manually trigger a schedule. msg.payload should contain the schedule ID.</dd>
-        
-        <dt>topic: "list"</dt>
-        <dd>Request the current list of schedules.</dd>
+        <dt>add / update</dt>
+        <dd>msg.payload is a schedule object. For daily and one-time schedules set <code>action</code> to "on" or "off".</dd>
+        <dt>remove / delete</dt>
+        <dd>msg.payload is the schedule ID.</dd>
+        <dt>enable / disable</dt>
+        <dd>msg.payload is the schedule ID.</dd>
+        <dt>trigger</dt>
+        <dd>msg.payload is the ID of a duration schedule.</dd>
+        <dt>resend</dt>
+        <dd>Sends the current state again.</dd>
     </dl>
 </script>
 

@@ -179,6 +179,7 @@
               <option value="on">Turn ON</option>
               <option value="off">Turn OFF</option>
             </select>
+            <p class="help-text">This stays in effect until another daily or one-time action changes it. For something that switches itself off, use a Weekly or Timespan schedule.</p>
           </div>
           <div v-else class="form-group">
             <p class="help-text">Sends ON when the schedule starts and OFF when it ends.</p>
